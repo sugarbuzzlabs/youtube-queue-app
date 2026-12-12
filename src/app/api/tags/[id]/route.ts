@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { tags } from '@/lib/db/schema';
@@ -9,6 +10,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const body = await request.json();
   const parsed = parseBody(updateTagSchema, body);
 
@@ -33,9 +36,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const existing = await db.query.tags.findFirst({
     where: eq(tags.id, params.id),
   });

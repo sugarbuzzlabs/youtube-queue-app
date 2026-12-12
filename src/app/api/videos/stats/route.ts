@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { videos, playlists } from '@/lib/db/schema';
 import { eq, sql, and } from 'drizzle-orm';
@@ -6,7 +7,9 @@ import { subDays, differenceInDays } from 'date-fns';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   // Total videos
   const totalResult = await db
     .select({ count: sql<number>`cast(count(*) as integer)` })

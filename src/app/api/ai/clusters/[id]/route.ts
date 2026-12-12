@@ -1,12 +1,15 @@
+import { requireAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { videoClusters, videoClusterMembers, videos } from '@/lib/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
 import { jsonError, jsonSuccess } from '@/lib/api-utils';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: { id: string } }
 ) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const cluster = await db.query.videoClusters.findFirst({
     where: eq(videoClusters.id, params.id),
   });

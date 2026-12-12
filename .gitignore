@@ -46,3 +46,9 @@ next-env.d.ts
 # Assets
 graphify-out/
 assets/
+
+# Local agent context
+AGENTS.md
+.codex/
+docs/progress.json
+evals/results*.json

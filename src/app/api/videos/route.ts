@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { videos, videoTags, tags, playlistVideos } from '@/lib/db/schema';
@@ -10,6 +11,8 @@ import type { Priority } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const { searchParams } = new URL(request.url);
   const params = Object.fromEntries(searchParams.entries());
 

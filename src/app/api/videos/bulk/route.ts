@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { videos, videoTags } from '@/lib/db/schema';
@@ -8,6 +9,8 @@ import { parseBody, jsonError, jsonSuccess } from '@/lib/api-utils';
 export const dynamic = 'force-dynamic';
 
 export async function PATCH(request: NextRequest) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const body = await request.json();
   const parsed = parseBody(bulkUpdateSchema, body);
 

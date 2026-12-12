@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { playlists, playlistVideos } from '@/lib/db/schema';
@@ -8,7 +9,9 @@ import { fetchPlaylistInfo } from '@/lib/youtube/youtube-service';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const result = await db
     .select({
       id: playlists.id,
@@ -26,6 +29,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const body = await request.json();
   const parsed = parseBody(addPlaylistSchema, body);
 

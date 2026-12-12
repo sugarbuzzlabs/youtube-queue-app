@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { tags, videoTags } from '@/lib/db/schema';
@@ -7,7 +8,9 @@ import { parseBody, jsonError, jsonSuccess } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const result = await db
     .select({
       id: tags.id,
@@ -23,6 +26,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const body = await request.json();
   const parsed = parseBody(createTagSchema, body);
 

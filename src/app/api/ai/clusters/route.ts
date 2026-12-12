@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 import { db } from '@/lib/db';
@@ -8,7 +9,9 @@ import { jsonSuccess } from '@/lib/api-utils';
 /**
  * List all clusters with member counts and a few sample titles/thumbnails.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const clusters = await db
     .select()
     .from(videoClusters)

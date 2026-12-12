@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { settings } from '@/lib/db/schema';
@@ -6,7 +7,9 @@ import { jsonSuccess, jsonError } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const rows = await db.select().from(settings);
   const result: Record<string, unknown> = {};
 
@@ -22,6 +25,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const body = await request.json();
 
   if (typeof body !== 'object' || body === null) {

@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { videos } from '@/lib/db/schema';
@@ -13,14 +14,8 @@ const batchSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  // Mirror the cron-style protection pattern used in /api/sync.
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = request.headers.get('authorization');
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return jsonError('Unauthorized', 401);
-    }
-  }
+  const denied = await requireAuth(request, { allowCron: true });
+  if (denied) return denied;
 
   const body = await request.json().catch(() => ({}));
   const parsed = parseBody(batchSchema, body);

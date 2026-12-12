@@ -1,11 +1,14 @@
+import { requireAuth } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { syncPlaylist } from '@/lib/sync';
 import { jsonSuccess, jsonError } from '@/lib/api-utils';
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   try {
     const result = await syncPlaylist(params.id);
     if (result.status === 'FAILED') {
