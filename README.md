@@ -58,7 +58,7 @@ npm run build
 npm run test:production
 ```
 
-CI runs a critical-dependency audit and all six checks on pull requests and pushes to `main`, without database credentials or paid API calls. Tests cover all exported API handlers' fail-closed behavior, valid credential routing, cron scope, cross-origin protection, enrichment stages/failures, output validation, clustering, and YouTube mapping. `test:production` starts the built app on localhost and checks browser authentication, API/cron scopes, cross-origin rejection, and async route parameters over HTTP. Database persistence and live provider integration are not exercised by the offline suite. Use the normal `NODE_ENV=production` for production builds; avoid custom `NODE_ENV` values.
+CI runs a full dependency audit and all six checks on pull requests and pushes to `main`, without database credentials or paid API calls. Tests cover all exported API handlers' fail-closed behavior, valid credential routing, cron scope, cross-origin protection, enrichment stages/failures, output validation, clustering, and YouTube mapping. `test:production` starts the built app on localhost and checks browser authentication, API/cron scopes, cross-origin rejection, and async route parameters over HTTP. Database persistence and live provider integration are not exercised by the offline suite. Use the normal `NODE_ENV=production` for production builds; avoid custom `NODE_ENV` values.
 
 ## Golden-set evaluations
 
@@ -79,3 +79,14 @@ npm run eval -- --live
 ```
 
 Live mode generates summaries/tags through Claude and real 512-dimensional Voyage embeddings. Review failures and the per-example rubric alongside the source input; expand the set before treating these small-sample scores as representative. The suite intentionally does not fetch private videos or personal data.
+
+## Dependency maintenance
+
+`npm audit` must pass with no known advisories, including development dependencies.
+The Anthropic SDK is pinned to a patched 0.91.x-compatible range. Two scoped npm
+`overrides` replace vulnerable esbuild dependencies: `@esbuild-kit/core-utils`
+uses patched 0.25.x, and `tsx` uses patched 0.28.x. Drizzle Kit stays on its stable
+release. Remove each override once its upstream dependency range includes a safe
+version. Offline compatibility tests exercise TypeScript transformation and
+Drizzle SQL generation without connecting to a database, plus the SDK's structured
+tool request/response path with a mocked transport.
