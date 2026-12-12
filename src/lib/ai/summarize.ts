@@ -1,3 +1,4 @@
+import { parseSummary } from './summary-schema';
 import type Anthropic from '@anthropic-ai/sdk';
 import { getAnthropic, SUMMARY_MODEL } from './anthropic-client';
 
@@ -61,20 +62,12 @@ Call the record_video_summary tool with a high-quality summary and canonical top
     ],
   });
 
-  const toolUse = response.content.find((block) => block.type === 'tool_use');
+  const toolUse = response.content.find((block) => block.type === 'tool_use' && block.name === SUMMARIZE_TOOL.name);
   if (!toolUse || toolUse.type !== 'tool_use') {
     throw new Error('Claude did not return a tool_use block');
   }
 
-  const parsed = toolUse.input as { summary: string; key_topics: string[] };
-  if (!parsed.summary || !Array.isArray(parsed.key_topics)) {
-    throw new Error('Claude tool_use input was malformed');
-  }
-
-  return {
-    summary: parsed.summary.trim(),
-    keyTopics: parsed.key_topics.map((t) => t.trim()).filter(Boolean),
-  };
+  return parseSummary(toolUse.input);
 }
 
 const CLUSTER_LABEL_TOOL: Anthropic.Tool = {

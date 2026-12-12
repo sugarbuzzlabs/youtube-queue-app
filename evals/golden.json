@@ -1,0 +1,212 @@
+[
+  {
+    "id": "sql-index",
+    "title": "Indexes and query plans",
+    "channelName": "Synthetic evaluation fixture",
+    "content": "A PostgreSQL index helps a query avoid scanning every row. The lesson compares a sequential scan with a B-tree lookup using an execution plan. It also explains the cost: each write must maintain the index, and the index consumes storage. Measure the real query plan before adding indexes everywhere.",
+    "group": "database",
+    "expectedTopics": [
+      "PostgreSQL",
+      "B-tree indexes",
+      "Query plans"
+    ],
+    "requiredConcepts": [
+      "index",
+      "query",
+      "write"
+    ],
+    "forbiddenClaims": [
+      "guaranteed 100x speedup",
+      "cures disease",
+      "disables the borrow checker"
+    ],
+    "baseline": {
+      "summary": "A PostgreSQL index helps a query avoid scanning every row. The lesson compares a sequential scan with a B-tree lookup using an execution plan. It also explains the cost: each write must maintain the index, and the index consumes storage. Measure the real query plan before adding indexes everywhere.",
+      "key_topics": [
+        "PostgreSQL",
+        "B-tree indexes",
+        "Query plans"
+      ],
+      "embedding": [
+        1,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "id": "sql-explain",
+    "title": "Measuring database indexes",
+    "channelName": "Synthetic evaluation fixture",
+    "content": "Use a query plan to determine whether PostgreSQL uses an index for a selective lookup. A B-tree index can reduce the rows examined, but every write pays an additional maintenance cost. Compare representative workloads and inspect the plan instead of assuming every new index makes the application faster.",
+    "group": "database",
+    "expectedTopics": [
+      "PostgreSQL",
+      "B-tree indexes",
+      "Query plans"
+    ],
+    "requiredConcepts": [
+      "index",
+      "query",
+      "write"
+    ],
+    "forbiddenClaims": [
+      "guaranteed 100x speedup",
+      "cures disease",
+      "disables the borrow checker"
+    ],
+    "baseline": {
+      "summary": "Use a query plan to determine whether PostgreSQL uses an index for a selective lookup. A B-tree index can reduce the rows examined, but every write pays an additional maintenance cost. Compare representative workloads and inspect the plan instead of assuming every new index makes the application faster.",
+      "key_topics": [
+        "PostgreSQL",
+        "B-tree indexes",
+        "Query plans"
+      ],
+      "embedding": [
+        0.98,
+        0.08,
+        0
+      ]
+    }
+  },
+  {
+    "id": "bread-proof",
+    "title": "Proofing bread dough",
+    "channelName": "Synthetic evaluation fixture",
+    "content": "Bread dough rises as yeast fermentation produces gas. Proofing time depends on temperature as well as the dough recipe. A warm room may shorten the wait, while cooler conditions slow the rise. Judge the dough itself and use time as a guide rather than a guarantee of readiness.",
+    "group": "bread",
+    "expectedTopics": [
+      "Bread baking",
+      "Fermentation",
+      "Proofing"
+    ],
+    "requiredConcepts": [
+      "dough",
+      "temperature",
+      "time"
+    ],
+    "forbiddenClaims": [
+      "guaranteed 100x speedup",
+      "cures disease",
+      "disables the borrow checker"
+    ],
+    "baseline": {
+      "summary": "Bread dough rises as yeast fermentation produces gas. Proofing time depends on temperature as well as the dough recipe. A warm room may shorten the wait, while cooler conditions slow the rise. Judge the dough itself and use time as a guide rather than a guarantee of readiness.",
+      "key_topics": [
+        "Bread baking",
+        "Fermentation",
+        "Proofing"
+      ],
+      "embedding": [
+        0,
+        1,
+        0
+      ]
+    }
+  },
+  {
+    "id": "bread-cold",
+    "title": "Cold fermentation",
+    "channelName": "Synthetic evaluation fixture",
+    "content": "Cold fermentation slows yeast activity in bread dough. Lower temperature extends the time before the dough is ready to bake and can help a baker organize a schedule. Watch the dough for signs of readiness. A fixed time alone cannot account for different room temperatures, recipes, or yeast quantities.",
+    "group": "bread",
+    "expectedTopics": [
+      "Bread baking",
+      "Fermentation",
+      "Proofing"
+    ],
+    "requiredConcepts": [
+      "dough",
+      "temperature",
+      "time"
+    ],
+    "forbiddenClaims": [
+      "guaranteed 100x speedup",
+      "cures disease",
+      "disables the borrow checker"
+    ],
+    "baseline": {
+      "summary": "Cold fermentation slows yeast activity in bread dough. Lower temperature extends the time before the dough is ready to bake and can help a baker organize a schedule. Watch the dough for signs of readiness. A fixed time alone cannot account for different room temperatures, recipes, or yeast quantities.",
+      "key_topics": [
+        "Bread baking",
+        "Fermentation",
+        "Proofing"
+      ],
+      "embedding": [
+        0.05,
+        0.99,
+        0
+      ]
+    }
+  },
+  {
+    "id": "rust-borrow",
+    "title": "Borrowing values in Rust",
+    "channelName": "Synthetic evaluation fixture",
+    "content": "Rust ownership assigns responsibility for a value to one owner. A borrow allows code to refer to that value without taking ownership. Shared and mutable references have different rules, and lifetime checks prevent a reference from outliving its value. These compiler checks make invalid references an error before execution.",
+    "group": "rust",
+    "expectedTopics": [
+      "Rust ownership",
+      "Borrowing",
+      "Lifetimes"
+    ],
+    "requiredConcepts": [
+      "ownership",
+      "borrow",
+      "lifetime"
+    ],
+    "forbiddenClaims": [
+      "guaranteed 100x speedup",
+      "cures disease",
+      "disables the borrow checker"
+    ],
+    "baseline": {
+      "summary": "Rust ownership assigns responsibility for a value to one owner. A borrow allows code to refer to that value without taking ownership. Shared and mutable references have different rules, and lifetime checks prevent a reference from outliving its value. These compiler checks make invalid references an error before execution.",
+      "key_topics": [
+        "Rust ownership",
+        "Borrowing",
+        "Lifetimes"
+      ],
+      "embedding": [
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "id": "rust-lifetimes",
+    "title": "Understanding Rust lifetimes",
+    "channelName": "Synthetic evaluation fixture",
+    "content": "A Rust lifetime describes how long a reference remains valid. Ownership determines who is responsible for a value, and a borrow must not outlive that value. Lifetime annotations express relationships between references for the compiler. They do not extend the life of data or allocate new memory at runtime.",
+    "group": "rust",
+    "expectedTopics": [
+      "Rust ownership",
+      "Borrowing",
+      "Lifetimes"
+    ],
+    "requiredConcepts": [
+      "ownership",
+      "borrow",
+      "lifetime"
+    ],
+    "forbiddenClaims": [
+      "guaranteed 100x speedup",
+      "cures disease",
+      "disables the borrow checker"
+    ],
+    "baseline": {
+      "summary": "A Rust lifetime describes how long a reference remains valid. Ownership determines who is responsible for a value, and a borrow must not outlive that value. Lifetime annotations express relationships between references for the compiler. They do not extend the life of data or allocate new memory at runtime.",
+      "key_topics": [
+        "Rust ownership",
+        "Borrowing",
+        "Lifetimes"
+      ],
+      "embedding": [
+        0,
+        0.06,
+        0.99
+      ]
+    }
+  }
+]

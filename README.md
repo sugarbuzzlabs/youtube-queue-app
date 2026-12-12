@@ -1,125 +1,80 @@
-# YouTube Queue
+# ClipWeave · YouTube Queue
 
-A personal web app that syncs YouTube playlists and turns them into a prioritized, categorized watch queue. Stop losing videos in the backlog.
+A personal research library that turns saved YouTube playlists into a searchable, prioritized watch queue. The AI pipeline adds summaries and topic labels, then groups related videos so a growing backlog becomes easier to explore.
 
-## Stack
+```mermaid
+flowchart LR
+  Y[YouTube playlist sync] --> T[Transcript or description fallback]
+  T --> C[Claude tool-use summaries and topic tags]
+  C --> V[Voyage 512-dimensional embeddings]
+  V --> P[PostgreSQL + pgvector]
+  P --> G[Greedy cosine-centroid clustering]
+  G --> L[Claude cluster labels]
+```
 
-- **Framework:** Next.js 14 (App Router)
-- **Language:** TypeScript
-- **Database:** PostgreSQL with pgvector via Drizzle ORM
-- **Styling:** Tailwind CSS
-- **API:** YouTube Data API v3
-- **AI:** Anthropic Claude (summaries) + Voyage AI (512-dim embeddings)
-- **Deployment:** Vercel
+## Architecture and tradeoffs
 
-## Prerequisites
+- **Next.js App Router + TypeScript** provides the dashboard and API. Drizzle maps PostgreSQL records; pgvector stores the embeddings.
+- **Structured AI output:** Claude is required to call a summary tool. Runtime validation rejects empty summaries, malformed tags, and duplicate labels. Summary topics are separate from the user's manually assigned tags.
+- **Resumable enrichment:** already processed and unavailable videos are skipped; force processing is explicit. Errors are recorded per video. Transcript failures fall back to descriptions, with provenance stored alongside the summary.
+- **Clustering:** the production algorithm assigns each video to the most similar eligible centroid at a default cosine threshold of 0.78. It is greedy, order-dependent, single-membership, and computes in memory. Groups smaller than two are omitted from persisted clusters. This keeps the implementation inspectable for a personal collection; it is not a scalable approximate-nearest-neighbor service.
+- **Operational limits:** post-sync AI work currently runs in-process without a durable job queue. Serverless termination can interrupt it; the protected batch endpoint retries unprocessed items. Cluster replacement is not transactional and concurrent recomputes are not serialized. A durable worker and atomic cluster publication are future production improvements.
 
-- Node.js 20+
-- PostgreSQL 14+ with the `pgvector` extension available
-- A Google Cloud project with YouTube Data API v3 enabled
-- (Optional) Anthropic + Voyage AI API keys for the AI pipeline
+## Local setup
 
-## Getting a YouTube API Key
+Use Node.js 22 and PostgreSQL with the pgvector extension available.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project (or select an existing one)
-3. Navigate to **APIs & Services > Library**
-4. Search for "YouTube Data API v3" and enable it
-5. Go to **APIs & Services > Credentials**
-6. Click **Create Credentials > API Key**
-7. Copy the key — you'll paste it into `.env.local` below
-
-**Optional:** Restrict the key to only "YouTube Data API v3" under API restrictions for security.
-
-## Local Development Setup
-
-```bash
-# 1. Clone the repo
-git clone <your-repo-url>
-cd youtube-queue-app
-
-# 2. Install dependencies
-npm install
-
-# 3. Set up environment variables
+```sh
+npm ci
 cp .env.example .env.local
 ```
 
-Edit `.env.local` with your values:
+Set `DATABASE_URL`, `YOUTUBE_API_KEY`, and a strong `API_SECRET` privately in `.env.local`. Generate the latter with `openssl rand -hex 32`. `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY` enable AI enrichment; without both, enrichment skips gracefully. The example file lists model overrides.
 
-```bash
-YOUTUBE_API_KEY=your-actual-api-key-here
-DATABASE_URL="postgresql://user:password@localhost:5432/youtube_queue"
+Next.js loads `.env.local` for the app. Database CLI scripts also need those variables exported in the shell. The following commands modify only the database you configure:
 
-# Optional — enables transcript summaries, embeddings, and clustering
-ANTHROPIC_API_KEY=
-VOYAGE_API_KEY=
-```
-
-```bash
-# 4. Install pgvector + push the schema
-npm run db:bootstrap   # CREATE EXTENSION IF NOT EXISTS vector;
+```sh
+npm run db:bootstrap
 npm run db:push
-
-# 5. Start the dev server
 npm run dev
 ```
 
-The app is now running at [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000`, sign in with browser username **queue** and your `API_SECRET` as the password, then add a public/unlisted playlist in Settings and sync it. Private playlists require a separate OAuth integration that is not implemented.
 
-## First Use
+## Authentication
 
-1. Open [http://localhost:3000/settings](http://localhost:3000/settings)
-2. Paste a YouTube playlist ID and click **Add** (the ID is the string after `list=` in a playlist URL, e.g., `PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf`)
-3. Click the sync button next to the playlist (or hit **Sync Now** on the dashboard)
-4. Videos populate your queue — prioritize, tag, and start watching
+Every API handler checks credentials before parsing a body or accessing data. Missing/blank configuration returns **503**; absent or invalid credentials return **401**. Browser pages use a Basic-auth challenge, and browser requests reuse those credentials. Serve deployments over HTTPS and keep `API_SECRET` server-side—never in a `NEXT_PUBLIC_` variable or client bundle.
 
-## Available Scripts
+API clients may use `Authorization: Bearer <API_SECRET>`. An optional, separate `CRON_SECRET` bearer token is accepted **only** by POST `/api/sync`, `/api/ai/videos/process-batch`, and `/api/ai/clusters/recompute`. It does not unlock other routes. Cross-origin writes using cached browser credentials are rejected. This is single-user shared-secret authentication, not user accounts, roles, or per-user data isolation. Rotating the secret invalidates the browser's cached password.
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Create production build |
-| `npm run start` | Start production server |
-| `npm run lint` | Run ESLint |
-| `npm run format` | Format code with Prettier |
-| `npm run db:bootstrap` | Install the pgvector extension on the target DB |
-| `npm run db:push` | Push schema changes to PostgreSQL |
-| `npm run db:generate` | Generate Drizzle migration files |
-| `npm run db:migrate` | Run pending migrations |
-| `npm run db:studio` | Open Drizzle Studio (DB browser) |
+## Verification
 
-## Project Structure
-
-```
-src/
-├── app/                    # Next.js App Router
-│   ├── page.tsx            # Dashboard (main page)
-│   ├── settings/page.tsx   # Settings (playlists, tags)
-│   └── api/                # API routes
-│       ├── playlists/      # CRUD + sync per playlist
-│       ├── sync/           # Sync all (cron target)
-│       ├── videos/         # List, update, stats
-│       ├── tags/           # Tag CRUD
-│       └── settings/       # App settings
-├── components/             # React components by feature
-│   ├── dashboard/          # Stats, sync status, watch queue
-│   ├── video/              # Video card, list
-│   └── tags/               # Tag badge, filter
-├── lib/                    # Business logic & services
-│   ├── db/                 # Drizzle schema + client
-│   ├── youtube/            # YouTube API service layer
-│   ├── scoring.ts          # Priority scoring algorithm
-│   ├── sync.ts             # Sync orchestration
-│   └── validators.ts       # Zod schemas for API validation
-└── types/                  # Shared TypeScript types
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run eval
+npm run build
 ```
 
-## Docs
+CI runs all five checks on pull requests and pushes to `main`, without database credentials or paid API calls. Tests cover all exported API handlers' fail-closed behavior, valid credential routing, cron scope, cross-origin protection, enrichment stages/failures, output validation, clustering, and YouTube mapping. Database persistence and live provider integration are not exercised by the offline suite. Use the normal `NODE_ENV=production` for production builds; avoid custom `NODE_ENV` values.
 
-- [Current State](docs/current-state.md)
-- [Product Vision](docs/00-product-vision.md)
-- [Feature Requirements](docs/01-feature-requirements.md)
-- [Technical Architecture](docs/02-technical-architecture.md)
-- [Codebase Plan](docs/03-codebase-plan.md)
-- [AI Knowledge System Roadmap](docs/04-ai-knowledge-system-roadmap.md)
+## Golden-set evaluations
+
+`npm run eval` replays six hand-authored synthetic examples spanning database indexes, bread fermentation, and Rust borrowing. It uses the production summary validator and clustering algorithm with deterministic reference outputs and illustrative three-dimensional vectors. This offline mode is a regression check of the harness and algorithm, **not a measurement of current Claude/Voyage quality**.
+
+Metrics include exact canonical-topic precision/recall, rubric proxies for required-concept coverage, concise prose and forbidden claims, and pairwise clustering precision/recall/F1. The gate requires topic precision/recall >= 0.75, concept coverage >= 0.90, clustering F1 >= 0.90, and all prose/forbidden-claim checks passing. Tests deliberately degrade examples to verify that the metrics detect failures. Concept matching is lexical; it can miss synonyms and cannot prove factual faithfulness.
+
+To assess a new system, provide a JSON object keyed by the six IDs in `evals/golden.json`, each containing `summary`, `key_topics`, and `embedding`:
+
+```sh
+npm run eval -- --candidates /path/to/candidates.json
+```
+
+Or explicitly run live generation (paid provider calls, no database writes) with both provider keys exported in your shell:
+
+```sh
+npm run eval -- --live
+```
+
+Live mode generates summaries/tags through Claude and real 512-dimensional Voyage embeddings. Review failures and the per-example rubric alongside the source input; expand the set before treating these small-sample scores as representative. The suite intentionally does not fetch private videos or personal data.

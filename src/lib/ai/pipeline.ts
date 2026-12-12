@@ -1,9 +1,7 @@
+import { enrichVideo } from './enrich';
 import { db } from '@/lib/db';
 import { videos } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { fetchTranscript } from './transcript';
-import { summarizeVideo } from './summarize';
-import { embedSummary } from './embeddings';
 import { isAnthropicConfigured } from './anthropic-client';
 import { isVoyageConfigured } from './voyage-client';
 
@@ -51,44 +49,13 @@ export async function processVideoAi(
   }
 
   try {
-    // Stage 1: transcript (or fallback)
-    const transcript = await fetchTranscript(video.youtubeVideoId, {
-      title: video.title,
-      description: video.description,
-    });
-
-    if (transcript.source === 'none') {
-      const err = 'No transcript and no description available';
-      await db
-        .update(videos)
-        .set({ aiError: err, transcriptSource: 'none', updatedAt: new Date() })
-        .where(eq(videos.id, videoId));
-      return { status: 'error', videoId, error: err };
-    }
-
-    // Stage 2: summary
-    const { summary, keyTopics } = await summarizeVideo({
-      title: video.title,
-      channelName: video.channelName,
-      content: transcript.text,
-    });
-
-    // Stage 3: embedding
-    const embedding = await embedSummary({
-      title: video.title,
-      summary,
-      keyTopics,
-    });
+    const enriched = await enrichVideo(video);
 
     // Persist everything in one update.
     await db
       .update(videos)
       .set({
-        transcript: transcript.text,
-        transcriptSource: transcript.source,
-        summary,
-        keyTopics,
-        embedding,
+        ...enriched,
         aiProcessedAt: new Date(),
         aiError: null,
         updatedAt: new Date(),
@@ -100,7 +67,7 @@ export async function processVideoAi(
     const message = error instanceof Error ? error.message : 'Unknown error';
     await db
       .update(videos)
-      .set({ aiError: message, updatedAt: new Date() })
+      .set({ aiError: message, ...(message === 'No transcript and no description available' ? { transcriptSource: 'none' as const } : {}), updatedAt: new Date() })
       .where(eq(videos.id, videoId));
     return { status: 'error', videoId, error: message };
   }
@@ -115,6 +82,7 @@ export async function processVideosBatch(
   options: { concurrency?: number; force?: boolean } = {}
 ): Promise<AiProcessOutcome[]> {
   const concurrency = options.concurrency ?? 2;
+  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('Concurrency must be a positive integer');
   const results: AiProcessOutcome[] = [];
 
   for (let i = 0; i < videoIds.length; i += concurrency) {
