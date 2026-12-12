@@ -1,5 +1,7 @@
 # YouTube Queue - Current State
 
+> Historical snapshot from May 7, 2026. The framework, authentication, and validation status below have been superseded by the December 11, 2026 upgrades. See the [README](../README.md) and current CI for the maintained setup.
+
 ## As Of
 
 - Checked: 2026-05-07 09:38:25 EDT

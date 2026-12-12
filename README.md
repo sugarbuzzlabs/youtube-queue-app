@@ -14,7 +14,7 @@ flowchart LR
 
 ## Architecture and tradeoffs
 
-- **Next.js App Router + TypeScript** provides the dashboard and API. Drizzle maps PostgreSQL records; pgvector stores the embeddings.
+- **Next.js 16 App Router + React 19 + TypeScript** provides the dashboard and API. Drizzle maps PostgreSQL records; pgvector stores the embeddings.
 - **Structured AI output:** Claude is required to call a summary tool. Runtime validation rejects empty summaries, malformed tags, and duplicate labels. Summary topics are separate from the user's manually assigned tags.
 - **Resumable enrichment:** already processed and unavailable videos are skipped; force processing is explicit. Errors are recorded per video. Transcript failures fall back to descriptions, with provenance stored alongside the summary.
 - **Clustering:** the production algorithm assigns each video to the most similar eligible centroid at a default cosine threshold of 0.78. It is greedy, order-dependent, single-membership, and computes in memory. Groups smaller than two are omitted from persisted clusters. This keeps the implementation inspectable for a personal collection; it is not a scalable approximate-nearest-neighbor service.
@@ -22,7 +22,7 @@ flowchart LR
 
 ## Local setup
 
-Use Node.js 22 and PostgreSQL with the pgvector extension available.
+Use Node.js 22.13+ and PostgreSQL with the pgvector extension available.
 
 ```sh
 npm ci
@@ -55,9 +55,10 @@ npm run lint
 npm test
 npm run eval
 npm run build
+npm run test:production
 ```
 
-CI runs all five checks on pull requests and pushes to `main`, without database credentials or paid API calls. Tests cover all exported API handlers' fail-closed behavior, valid credential routing, cron scope, cross-origin protection, enrichment stages/failures, output validation, clustering, and YouTube mapping. Database persistence and live provider integration are not exercised by the offline suite. Use the normal `NODE_ENV=production` for production builds; avoid custom `NODE_ENV` values.
+CI runs a critical-dependency audit and all six checks on pull requests and pushes to `main`, without database credentials or paid API calls. Tests cover all exported API handlers' fail-closed behavior, valid credential routing, cron scope, cross-origin protection, enrichment stages/failures, output validation, clustering, and YouTube mapping. `test:production` starts the built app on localhost and checks browser authentication, API/cron scopes, cross-origin rejection, and async route parameters over HTTP. Database persistence and live provider integration are not exercised by the offline suite. Use the normal `NODE_ENV=production` for production builds; avoid custom `NODE_ENV` values.
 
 ## Golden-set evaluations
 

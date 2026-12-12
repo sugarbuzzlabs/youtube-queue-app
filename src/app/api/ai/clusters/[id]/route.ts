@@ -6,12 +6,13 @@ import { jsonError, jsonSuccess } from '@/lib/api-utils';
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const denied = await requireAuth(request);
   if (denied) return denied;
+  const { id } = await params;
   const cluster = await db.query.videoClusters.findFirst({
-    where: eq(videoClusters.id, params.id),
+    where: eq(videoClusters.id, id),
   });
 
   if (!cluster) return jsonError('Cluster not found', 404);

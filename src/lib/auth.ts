@@ -1,4 +1,4 @@
-/** Shared by Edge middleware and Node route handlers; no client-side secrets. */
+/** Shared by the Next.js proxy and route handlers; no client-side secrets. */
 export async function requireAuth(
   request: Request,
   options: { allowCron?: boolean } = {}

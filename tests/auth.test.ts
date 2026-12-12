@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { NextRequest } from 'next/server';
 import { requireAuth } from '../src/lib/auth';
-import { middleware } from '../src/middleware';
+import { proxy } from '../src/proxy';
 
 const original = { API_SECRET: process.env.API_SECRET, CRON_SECRET: process.env.CRON_SECRET };
 afterEach(() => {
@@ -47,12 +47,12 @@ test('cached browser credentials cannot authorize cross-origin writes', async ()
   assert.equal(await requireAuth(req(auth, 'POST', { origin: 'https://queue.example' })), null);
 });
 
-test('middleware challenges browser pages and permits authenticated navigation', async () => {
+test('proxy challenges browser pages and permits authenticated navigation', async () => {
   process.env.API_SECRET = 'fixture-api';
-  const denied = await middleware(new NextRequest('https://queue.example/'));
+  const denied = await proxy(new NextRequest('https://queue.example/'));
   assert.equal(denied.status, 401);
   assert.match(denied.headers.get('www-authenticate')!, /Basic/);
-  const allowed = await middleware(new NextRequest('https://queue.example/', {
+  const allowed = await proxy(new NextRequest('https://queue.example/', {
     headers: { authorization: 'Basic ' + btoa('queue:fixture-api') },
   }));
   assert.equal(allowed.status, 200);
@@ -73,11 +73,11 @@ test('every exported API handler denies before parsing bodies or accessing servi
       count++;
       await t.test(`${file.split('/api/')[1]} ${method}`, async () => {
         delete process.env.API_SECRET; delete process.env.CRON_SECRET;
-        assert.equal((await mod[method](req('', method), { params: { id: 'fixture' } })).status, 503);
+        assert.equal((await mod[method](req('', method), { params: Promise.resolve({ id: 'fixture' }) })).status, 503);
         process.env.API_SECRET = 'fixture-api'; process.env.CRON_SECRET = 'fixture-cron';
         for (const authorization of ['', 'Bearer wrong']) {
           // Invalid/missing JSON deliberately proves authentication happens first.
-          assert.equal((await mod[method](req(authorization, method), { params: { id: 'fixture' } })).status, 401);
+          assert.equal((await mod[method](req(authorization, method), { params: Promise.resolve({ id: 'fixture' }) })).status, 401);
         }
       });
     }
@@ -95,4 +95,26 @@ test('authorized requests reach request validation on ordinary and maintenance r
   assert.equal((await createTag(request({ name: '' }, 'Bearer fixture-api'))).status, 400);
   assert.equal((await batch(request({ limit: -1 }, 'Bearer fixture-cron'))).status, 400);
   assert.equal((await createTag(request({ name: '' }, 'Bearer fixture-cron'))).status, 401);
+});
+
+
+test('dynamic AI route awaits Next.js 16 params after authenticating', async () => {
+  process.env.API_SECRET = 'fixture-api';
+  const savedAnthropic = process.env.ANTHROPIC_API_KEY;
+  const savedVoyage = process.env.VOYAGE_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.VOYAGE_API_KEY;
+  try {
+    const { POST } = await import('../src/app/api/ai/videos/[id]/process/route');
+    const response = await POST(req('Bearer fixture-api', 'POST'), {
+      params: Promise.resolve({ id: 'async-route-fixture' }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      status: 'skipped', videoId: 'async-route-fixture', reason: 'AI API keys not configured',
+    });
+  } finally {
+    if (savedAnthropic === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = savedAnthropic;
+    if (savedVoyage === undefined) delete process.env.VOYAGE_API_KEY; else process.env.VOYAGE_API_KEY = savedVoyage;
+  }
 });

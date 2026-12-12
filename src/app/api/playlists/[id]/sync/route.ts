@@ -5,12 +5,13 @@ import { jsonSuccess, jsonError } from '@/lib/api-utils';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const denied = await requireAuth(request);
   if (denied) return denied;
+  const { id } = await params;
   try {
-    const result = await syncPlaylist(params.id);
+    const result = await syncPlaylist(id);
     if (result.status === 'FAILED') {
       return jsonError(result.errorMessage || 'Sync failed', 500);
     }

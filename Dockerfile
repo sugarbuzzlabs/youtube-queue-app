@@ -1,5 +1,5 @@
 # --- Base ---
-FROM node:20-slim AS base
+FROM node:22-slim AS base
 WORKDIR /app
 
 # --- Dependencies ---
@@ -13,7 +13,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Build Next.js (no DB push at build time — Postgres isn't available here)
-RUN npm run build -- --no-lint
+RUN npm run build
 
 # --- Production ---
 FROM base AS runner

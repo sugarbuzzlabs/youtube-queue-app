@@ -4,7 +4,7 @@
 
 | Layer | Choice | Rationale |
 |-------|--------|-----------|
-| **Framework** | Next.js 14+ (App Router) | You already know React/Next.js. App Router gives us Server Components for fast data fetching, API Routes for the backend, and a single deployable unit. No need for a separate NestJS backend — this is a personal tool, not an enterprise API. |
+| **Framework** | Next.js 16 + React 19 (App Router) | You already know React/Next.js. App Router gives us Server Components for fast data fetching, API Routes for the backend, and a single deployable unit. No need for a separate NestJS backend — this is a personal tool, not an enterprise API. |
 | **Language** | TypeScript | Non-negotiable for a solo dev. Catches bugs at compile time, self-documents the codebase. |
 | **Database** | PostgreSQL with `pgvector` | Started on SQLite, migrated to Postgres once the AI pipeline needed semantic search over video embeddings. `pgvector` gives us a `vector(512)` column type and cosine-similarity operators inside the same DB the rest of the app already uses — no separate vector store. |
 | **ORM** | Drizzle ORM (`drizzle-orm` + `pg`) | Type-safe queries with a SQL-shaped API. Plays well with custom Postgres types like `vector`, which Prisma did not at the time of the migration. |
@@ -225,26 +225,15 @@ Protect the cron endpoint with a `CRON_SECRET` env var that Vercel injects autom
 
 ## Authentication & Authorization
 
-**No user auth.** This is a single-user personal tool.
+This is a single-user shared-secret application. Browser pages are guarded by `src/proxy.ts`; every API handler independently calls `requireAuth` before reading request bodies or accessing data.
 
-**API protection:** Since there's no login, the API routes are "open" within the deployment. This is fine because:
-1. Vercel deployments are HTTPS by default
-2. There's no sensitive user data — it's YouTube video metadata
-3. The cron endpoint is protected by `CRON_SECRET`
+- Browser username: `queue`; password: server-only `API_SECRET`.
+- API callers may send `Authorization: Bearer <API_SECRET>`.
+- An optional `CRON_SECRET` is accepted only by the sync, batch-AI, and cluster-recompute POST endpoints.
+- Missing configuration fails closed with 503; missing/invalid credentials return 401. Cross-origin writes using cached browser credentials return 403.
+- Never embed either secret in frontend code. There are no per-user accounts or authorization roles.
 
-**Optional hardening (recommended):** Add a simple `API_SECRET` env var. Check it via a middleware on all `/api/*` routes. The frontend sends it as a header. This prevents random internet scanners from hitting your API. It's not auth — it's a door lock.
-
-```typescript
-// middleware.ts
-export function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    const secret = request.headers.get('x-api-secret');
-    if (secret !== process.env.API_SECRET) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-  }
-}
-```
+See the [README](../README.md#authentication) for current setup and the production HTTP regression checks.
 
 ---
 

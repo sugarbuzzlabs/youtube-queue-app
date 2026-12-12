@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ThemeProvider } from './theme-provider';
 import { ThemeToggle } from './theme-toggle';
 
@@ -20,29 +21,23 @@ const NAV: { href: string; label: string; match: (p: string) => boolean }[] = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const [pathname, setPathname] = useState<string>('/');
-  useEffect(() => {
-    const update = () => setPathname(window.location.pathname);
-    update();
-    window.addEventListener('popstate', update);
-    return () => window.removeEventListener('popstate', update);
-  }, []);
+  const pathname = usePathname();
 
   return (
     <ThemeProvider>
       <header className="cw-header">
         <div className="cw-header-inner">
-          <a href="/" className="cw-lockup">
+          <Link href="/" className="cw-lockup">
             {CW_MARK}
             <span className="cw-word">ClipWeave</span>
             <span className="cw-word-sub">a personal video library</span>
-          </a>
+          </Link>
           <nav className="cw-nav">
             <ThemeToggle />
             {NAV.map((item) => (
-              <a key={item.href} href={item.href} className={item.match(pathname) ? 'active' : ''}>
+              <Link key={item.href} href={item.href} className={item.match(pathname) ? 'active' : ''}>
                 {item.label}
-              </a>
+              </Link>
             ))}
           </nav>
         </div>

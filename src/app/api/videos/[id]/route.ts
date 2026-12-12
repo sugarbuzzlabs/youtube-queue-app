@@ -8,17 +8,18 @@ import { parseBody, jsonError, jsonSuccess } from '@/lib/api-utils';
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const denied = await requireAuth(request);
   if (denied) return denied;
+  const { id } = await params;
   const body = await request.json();
   const parsed = parseBody(updateVideoSchema, body);
 
   if ('error' in parsed) return jsonError(parsed.error);
 
   const existing = await db.query.videos.findFirst({
-    where: eq(videos.id, params.id),
+    where: eq(videos.id, id),
   });
 
   if (!existing) return jsonError('Video not found', 404);
@@ -42,10 +43,10 @@ export async function PATCH(
     updateData.watchedAt = parsed.data.watchStatus === 'WATCHED' ? new Date() : null;
   }
 
-  await db.update(videos).set(updateData).where(eq(videos.id, params.id));
+  await db.update(videos).set(updateData).where(eq(videos.id, id));
 
   const updated = await db.query.videos.findFirst({
-    where: eq(videos.id, params.id),
+    where: eq(videos.id, id),
   });
 
   return jsonSuccess(updated);
